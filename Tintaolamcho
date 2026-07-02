@@ -1,0 +1,105 @@
+local L_1_ = game:GetService("UserInputService")
+local L_2_ = game:GetService("Players").LocalPlayer
+local L_3_ = L_2_:WaitForChild("PlayerGui")
+local L_4_ = Instance.new("ScreenGui", L_3_)
+L_4_.Name = "FlingControl"
+L_4_.ResetOnSpawn = false
+
+local L_5_ = Instance.new("TextButton", L_4_)
+L_5_.Size = UDim2.new(0, 140, 0, 50)
+L_5_.Position = UDim2.new(0.5, -70, 0.8, 0)
+L_5_.BackgroundColor3 = Color3.fromRGB(218, 41, 28)
+L_5_.Text = "Fling: ON"
+L_5_.Font = Enum.Font.SourceSansBold
+L_5_.TextSize = 22
+L_5_.TextColor3 = Color3.new(1, 1, 1)
+L_5_.ClipsDescendants = true
+
+local Star = Instance.new("TextLabel", L_5_)
+Star.Size = UDim2.new(1, 0, 1, 0)
+Star.Position = UDim2.new(0, 0, 0, 0)
+Star.BackgroundTransparency = 1
+Star.Text = "★"
+Star.TextColor3 = Color3.fromRGB(255, 223, 0)
+Star.TextSize = 40
+Star.Font = Enum.Font.SourceSansBold
+Star.TextTransparency = 0.6
+Star.ZIndex = 1
+
+L_5_.ZIndex = 2
+
+local RoundCorner = Instance.new("UICorner", L_5_)
+RoundCorner.CornerRadius = UDim.new(0, 15)
+
+local Gradient = Instance.new("UIGradient", L_5_)
+Gradient.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(200, 200, 200)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255))
+})
+
+local TweenService = game:GetService("TweenService")
+local tweenInfo = TweenInfo.new(1.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+local tween = TweenService:Create(Gradient, tweenInfo, {Offset = Vector2.new(1, 0)})
+tween:Play()
+
+local L_6_ = true
+L_5_.MouseButton1Click:Connect(function()
+	L_6_ = not L_6_
+	L_5_.Text = L_6_ and "Fling: ON" or "Fling: OFF"
+	
+	if L_6_ then
+		L_5_.BackgroundColor3 = Color3.fromRGB(218, 41, 28)
+		Star.Visible = true
+		tween:Play()
+	else
+		L_5_.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+		Star.Visible = false
+		Gradient.Offset = Vector2.new(0, 0)
+	end
+end)
+
+local L_7_, L_8_, L_9_
+L_5_.InputBegan:Connect(function(L_10_arg1)
+	if L_10_arg1.UserInputType == Enum.UserInputType.MouseButton1 or L_10_arg1.UserInputType == Enum.UserInputType.Touch then
+		L_7_ = true
+		L_8_ = L_10_arg1.Position
+		L_9_ = L_5_.Position
+	end
+end)
+
+L_1_.InputChanged:Connect(function(L_11_arg1)
+	if L_7_ and (L_11_arg1.UserInputType == Enum.UserInputType.MouseMovement or L_11_arg1.UserInputType == Enum.UserInputType.Touch) then
+		local L_12_ = L_11_arg1.Position - L_8_
+		L_5_.Position = UDim2.new(L_9_.X.Scale, L_9_.X.Offset + L_12_.X, L_9_.Y.Scale, L_9_.Y.Offset + L_12_.Y)
+	end
+end)
+
+L_1_.InputEnded:Connect(function(L_13_arg1)
+	if L_13_arg1.UserInputType == Enum.UserInputType.MouseButton1 or L_13_arg1.UserInputType == Enum.UserInputType.Touch then
+		L_7_ = false
+	end
+end)
+
+game:GetService("Workspace").ChildAdded:Connect(function(L_14_arg1)
+	if L_14_arg1.Name == "GrabParts" then
+		local L_15_ = L_14_arg1:FindFirstChild("GrabPart")
+		if not L_15_ then return end
+		local L_16_ = L_15_:FindFirstChild("WeldConstraint")
+		if not L_16_ or not L_16_.Part1 then return end
+		local L_17_ = L_16_.Part1
+		local L_18_ = Instance.new("BodyVelocity")
+		L_18_.Parent = L_17_
+		L_14_arg1:GetPropertyChangedSignal("Parent"):Connect(function()
+			if not L_14_arg1.Parent then
+				if L_6_ then
+					L_18_.MaxForce = Vector3.new(1e9, 1e9, 1e9)
+					L_18_.Velocity = game:GetService("Workspace").CurrentCamera.CFrame.LookVector * 850
+				else
+					L_18_.MaxForce = Vector3.zero
+				end
+				game:GetService("Debris"):AddItem(L_18_, 1)
+			end
+		end)
+	end
+end)
